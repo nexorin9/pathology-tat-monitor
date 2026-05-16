@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "description": "Webhook推送配置",
+  "enabled": false,
+  "webhook_url": "https://example.com/webhook/tat-alert",
+  "retry_count": 3,
+  "timeout": 10,
+  "headers": {
+    "User-Agent": "PathologyTATMonitor/1.0"
+  },
+  "events": [
+    {
+      "type": "tat_alert",
+      "levels": ["critical", "warning"],
+      "description": "TAT告警事件"
+    }
+  ]
+}

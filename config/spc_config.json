@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "description": "SPC引擎参数配置",
+  "ewma": {
+    "lambda": 0.3,
+    "sigma_multiplier": 3.0,
+    "control_limit_factor": 3.0
+  },
+  "update_interval": 60,
+  "min_samples_for_spc": 10,
+  "drift_detection": {
+    "enabled": true,
+    "consecutive_out_of_control": 3,
+    "warning_threshold": 0.05
+  }
+}

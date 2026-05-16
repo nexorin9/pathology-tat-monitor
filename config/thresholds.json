@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "description": "病理TAT阈值配置，支持按医院/科室/环节覆盖默认阈值",
+  "hospitals": {
+    "晨星医院": {
+      "override": true,
+      "stages": {
+        "sampling": {"warning": 5.0, "overdue": 7.0},
+        "dehydration": {"warning": 14.0, "overdue": 18.0}
+      }
+    },
+    "明月医院": {
+      "override": false
+    },
+    "远山医院": {
+      "override": true,
+      "stages": {
+        "reading": {"warning": 14.0, "overdue": 20.0}
+      }
+    }
+  },
+  "default_thresholds": {
+    "sampling": {"warning": 6.0, "overdue": 8.0},
+    "fixation": {"warning": 9.0, "overdue": 12.0},
+    "dehydration": {"warning": 12.0, "overdue": 16.0},
+    "embedding": {"warning": 6.0, "overdue": 8.0},
+    "sectioning": {"warning": 6.0, "overdue": 8.0},
+    "staining": {"warning": 9.0, "overdue": 12.0},
+    "reading": {"warning": 12.0, "overdue": 16.0}
+  },
+  "summary_thresholds": {
+    "normal_hours": 48.0,
+    "warning_hours": 72.0,
+    "overdue_hours": 96.0
+  }
+}

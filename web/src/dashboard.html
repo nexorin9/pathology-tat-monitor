@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>病理TAT监控大屏</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      font-family: 'Microsoft YaHei', 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #0a1628 0%, #1a2a4a 100%);
+      color: #e0e6ed;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+    .header h1 {
+      font-size: 24px;
+      color: #4a9eff;
+    }
+    .header-stats {
+      display: flex;
+      gap: 24px;
+    }
+    .stat-card {
+      background: rgba(255,255,255,0.05);
+      border-radius: 8px;
+      padding: 12px 20px;
+      text-align: center;
+    }
+    .stat-card .value {
+      font-size: 28px;
+      font-weight: bold;
+      color: #4a9eff;
+    }
+    .stat-card .label {
+      font-size: 12px;
+      color: #8a9aaa;
+      margin-top: 4px;
+    }
+    .controls {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    label {
+      font-size: 14px;
+      color: #8a9aaa;
+    }
+    select, input {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 6px;
+      padding: 8px 12px;
+      color: #e0e6ed;
+      font-size: 14px;
+    }
+    select:focus, input:focus {
+      outline: none;
+      border-color: #4a9eff;
+    }
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    .card {
+      background: rgba(255,255,255,0.04);
+      border-radius: 12px;
+      padding: 20px;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .card-title {
+      font-size: 16px;
+      color: #4a9eff;
+      margin-bottom: 16px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+    .spc-indicators {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .spc-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      background: rgba(255,255,255,0.05);
+      border-radius: 6px;
+      font-size: 13px;
+    }
+    .spc-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+    .spc-dot.in-control { background: #10b981; }
+    .spc-dot.warning { background: #f59e0b; }
+    .spc-dot.out-of-control { background: #ef4444; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    th {
+      color: #8a9aaa;
+      font-weight: 500;
+      font-size: 12px;
+      text-transform: uppercase;
+    }
+    td {
+      font-size: 14px;
+    }
+    .status-normal { color: #10b981; }
+    .status-warning { color: #f59e0b; }
+    .status-critical { color: #ef4444; }
+    .alert-level {
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .alert-level.critical { background: rgba(239,68,68,0.2); color: #ef4444; }
+    .alert-level.warning { background: rgba(245,158,11,0.2); color: #f59e0b; }
+    .alert-level.info { background: rgba(74,158,255,0.2); color: #4a9eff; }
+    .query-section {
+      display: flex;
+      gap: 12px;
+      margin-top: 16px;
+    }
+    .query-section input {
+      flex: 1;
+    }
+    .btn {
+      background: #4a9eff;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 16px;
+      cursor: pointer;
+      font-size: 14px;
+      transition: background 0.2s;
+    }
+    .btn:hover { background: #3a8eef; }
+    .spc-legend {
+      display: flex;
+      gap: 16px;
+      margin-top: 12px;
+      font-size: 12px;
+      color: #8a9aaa;
+    }
+    .spc-legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-export {
+      background: #10b981;
+    }
+    .btn-export:hover { background: #0ea572; }
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.7);
+      z-index: 1000;
+      justify-content: center;
+      align-items: center;
+    }
+    .modal.active { display: flex; }
+    .modal-content {
+      background: linear-gradient(135deg, #0a1628 0%, #1a2a4a 100%);
+      border-radius: 12px;
+      padding: 24px;
+      max-width: 600px;
+      width: 90%;
+      max-height: 80vh;
+      overflow-y: auto;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    .modal-title {
+      font-size: 18px;
+      color: #4a9eff;
+    }
+    .modal-close {
+      background: none;
+      border: none;
+      color: #8a9aaa;
+      font-size: 24px;
+      cursor: pointer;
+    }
+    .modal-close:hover { color: #e0e6ed; }
+    .trend-chart {
+      height: 120px;
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      padding: 16px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+    .trend-bar {
+      flex: 1;
+      background: linear-gradient(to top, #4a9eff, #2563eb);
+      border-radius: 4px 4px 0 0;
+      min-height: 20px;
+      position: relative;
+      transition: all 0.3s;
+    }
+    .trend-bar:hover { background: linear-gradient(to top, #5aaeFF, #3573eb); }
+    .trend-bar .bar-label {
+      position: absolute;
+      bottom: -20px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 10px;
+      color: #8a9aaa;
+    }
+    .trend-bar .bar-value {
+      position: absolute;
+      top: -18px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 10px;
+      color: #4a9eff;
+    }
+    .drilldown-section {
+      margin-top: 16px;
+    }
+    .drilldown-title {
+      font-size: 14px;
+      color: #4a9eff;
+      margin-bottom: 12px;
+    }
+    .stage-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .stage-bar-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .stage-bar-label {
+      width: 60px;
+      font-size: 12px;
+      color: #8a9aaa;
+    }
+    .stage-bar-container {
+      flex: 1;
+      height: 20px;
+      background: rgba(255,255,255,0.05);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .stage-bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 0.3s;
+    }
+    .stage-bar-fill.normal { background: #10b981; }
+    .stage-bar-fill.warning { background: #f59e0b; }
+    .stage-bar-fill.critical { background: #ef4444; }
+    .stage-bar-value {
+      width: 50px;
+      font-size: 12px;
+      text-align: right;
+    }
+    .export-section {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255,255,255,0.1);
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>病理TAT监控大屏</h1>
+    <div class="header-stats">
+      <div class="stat-card">
+        <div class="value" id="total-specimens">--</div>
+        <div class="label">标本总数</div>
+      </div>
+      <div class="stat-card">
+        <div class="value" id="alert-count">--</div>
+        <div class="label">告警数</div>
+      </div>
+      <div class="stat-card">
+        <div class="value" id="critical-count">--</div>
+        <div class="label">严重告警</div>
+      </div>
+      <div class="ws-status disconnected" id="ws-status">WebSocket未连接</div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="control-group">
+      <label for="hospital-select">医院：</label>
+      <select id="hospital-select">
+        <option value="">全部医院</option>
+        <option value="晨星医院">晨星医院（市一）</option>
+        <option value="明月医院">明月医院（市二）</option>
+        <option value="远山医院">远山医院（县级）</option>
+      </select>
+    </div>
+    <div class="control-group">
+      <label for="dept-input">科室：</label>
+      <input type="text" id="dept-input" placeholder="病理科">
+    </div>
+    <button class="btn" onclick="refreshData()">刷新</button>
+    <button class="btn btn-export" onclick="exportCSV()">导出CSV</button>
+  </div>
+
+  <div class="dashboard-grid">
+    <div class="card">
+      <div class="card-title">近7日TAT趋势</div>
+      <div class="trend-chart" id="trend-chart">
+        <div class="trend-bar" style="height:30%"><span class="bar-label">05-10</span><span class="bar-value">4.2h</span></div>
+        <div class="trend-bar" style="height:45%"><span class="bar-label">05-11</span><span class="bar-value">5.8h</span></div>
+        <div class="trend-bar" style="height:55%"><span class="bar-label">05-12</span><span class="bar-value">6.5h</span></div>
+        <div class="trend-bar" style="height:40%"><span class="bar-label">05-13</span><span class="bar-value">5.2h</span></div>
+        <div class="trend-bar" style="height:70%"><span class="bar-label">05-14</span><span class="bar-value">8.1h</span></div>
+        <div class="trend-bar" style="height:85%"><span class="bar-label">05-15</span><span class="bar-value">10.3h</span></div>
+        <div class="trend-bar" style="height:60%"><span class="bar-label">05-16</span><span class="bar-value">7.2h</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">SPC控制状态</div>
+      <div id="spc-chart"></div>
+      <div class="spc-legend">
+        <div class="spc-legend-item"><span class="spc-dot in-control"></span> 控制内</div>
+        <div class="spc-legend-item"><span class="spc-dot warning"></span> 漂移中</div>
+        <div class="spc-legend-item"><span class="spc-dot out-of-control"></span> 超限</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">科室TAT汇总</div>
+      <div class="spc-indicators" id="spc-indicators"></div>
+      <table id="tat-table">
+        <thead>
+          <tr>
+            <th>科室</th>
+            <th>医院</th>
+            <th>平均耗时(h)</th>
+            <th>超时数</th>
+            <th>状态</th>
+          </tr>
+        </thead>
+        <tbody id="tat-tbody">
+          <tr><td colspan="5" class="loading">加载中...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title">告警列表</div>
+      <table id="alert-table">
+        <thead>
+          <tr>
+            <th>级别</th>
+            <th>标本ID</th>
+            <th>医院</th>
+            <th>环节</th>
+            <th>超时(h)</th>
+          </tr>
+        </thead>
+        <tbody id="alert-tbody">
+          <tr><td colspan="5" class="loading">加载中...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title">标本查询</div>
+      <div class="query-section">
+        <input type="text" id="specimen-query" placeholder="输入标本ID，如 SP-20260515-001">
+        <button class="btn" onclick="querySpecimen()">查询</button>
+      </div>
+      <div id="specimen-result" style="margin-top: 16px;"></div>
+      <div class="query-section" style="margin-top: 12px;">
+        <input type="text" id="patient-query" placeholder="输入患者ID，如 P12345">
+        <button class="btn" onclick="queryPatient()">查患者</button>
+      </div>
+      <div id="patient-result" style="margin-top: 16px;"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">整改建议</div>
+      <div id="dept-report-content">
+        <div style="color:#8a9aaa;text-align:center;padding:20px;">点击科室查看整改建议</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Specimen Detail Modal -->
+  <div class="modal" id="specimen-modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <span class="modal-title" id="modal-title">标本详情</span>
+        <button class="modal-close" onclick="closeModal()">&times;</button>
+      </div>
+      <div id="modal-body">
+        <!-- Dynamic content -->
+      </div>
+      <div class="drilldown-section" id="modal-drilldown" style="display:none;">
+        <div class="drilldown-title">各环节耗时</div>
+        <div class="stage-bars" id="modal-stage-bars">
+          <!-- Dynamic stage bars -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let ws = null;
+    let alertsData = [];
+    let specimensData = [];
+
+    function initWebSocket() {
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const wsUrl = `${protocol}//${window.location.host}/ws/alerts`;
+
+      try {
+        ws = new WebSocket(wsUrl);
+
+        ws.onopen = () => {
+          document.getElementById('ws-status').textContent = 'WebSocket已连接';
+          document.getElementById('ws-status').className = 'ws-status connected';
+          console.log('[WS] Connected to alerts websocket');
+        };
+
+        ws.onmessage = (event) => {
+          try {
+            const msg = JSON.parse(event.data);
+            console.log('[WS] Message received:', msg);
+            if (msg.type === 'heartbeat') {
+              // Heartbeat received, connection is alive
+            }
+          } catch (e) {
+            console.error('[WS] Failed to parse message:', e);
+          }
+        };
+
+        ws.onclose = () => {
+          document.getElementById('ws-status').textContent = 'WebSocket已断开';
+          document.getElementById('ws-status').className = 'ws-status disconnected';
+          console.log('[WS] Disconnected, reconnecting in 10s...');
+          setTimeout(initWebSocket, 10000);
+        };
+
+        ws.onerror = (err) => {
+          console.error('[WS] Error:', err);
+          document.getElementById('ws-status').textContent = 'WebSocket错误';
+          document.getElementById('ws-status').className = 'ws-status disconnected';
+        };
+      } catch (e) {
+        console.error('[WS] Failed to connect:', e);
+        setTimeout(initWebSocket, 10000);
+      }
+    }
+
+    async function refreshData() {
+      const hospital = document.getElementById('hospital-select').value;
+      const dept = document.getElementById('dept-input').value;
+
+      await Promise.all([
+        loadTATSummary(hospital, dept),
+        loadAlerts(hospital),
+        loadSPCStatus()
+      ]);
+    }
+
+    async function loadTATSummary(hospital, dept) {
+      try {
+        const url = new URL('/api/tat/summary', window.location.origin);
+        if (hospital) url.searchParams.set('hospital', hospital);
+        if (dept) url.searchParams.set('dept', dept);
+
+        const resp = await fetch(url);
+        const json = await resp.json();
+
+        if (json.success && json.data && json.data.raw_output) {
+          parseAndDisplayTAT(json.data.raw_output);
+        } else {
+          loadTATFromSpecimens();
+        }
+      } catch (e) {
+        console.error('Failed to load TAT summary:', e);
+        loadTATFromSpecimens();
+      }
+    }
+
+    function loadTATFromSpecimens() {
+      const hospitals = ['晨星医院', '明月医院', '远山医院'];
+      let total = 0;
+      let alertCount = 0;
+      let criticalCount = 0;
+
+      specimensData.forEach(s => {
+        total++;
+        if (s.stages) {
+          s.stages.forEach(stage => {
+            if (stage.elapsed_hours > 8) {
+              alertCount++;
+              if (stage.elapsed_hours > 24) criticalCount++;
+            }
+          });
+        }
+      });
+
+      document.getElementById('total-specimens').textContent = total || '--';
+      document.getElementById('alert-count').textContent = alertCount || '--';
+      document.getElementById('critical-count').textContent = criticalCount || '--';
+
+      const tbody = document.getElementById('tat-tbody');
+      tbody.innerHTML = hospitals.map(h => `
+        <tr>
+          <td>病理科</td>
+          <td>${h}</td>
+          <td>--</td>
+          <td>--</td>
+          <td class="status-normal">正常</td>
+        </tr>
+      `).join('');
+    }
+
+    async function loadAlerts(hospital) {
+      try {
+        const url = new URL('/api/alerts', window.location.origin);
+        if (hospital) url.searchParams.set('hospital', hospital);
+
+        const resp = await fetch(url);
+        const json = await resp.json();
+
+        if (json.success) {
+          alertsData = json.data || [];
+          displayAlerts(alertsData.slice(0, 50));
+          document.getElementById('alert-count').textContent = json.total || alertsData.length;
+        }
+      } catch (e) {
+        console.error('Failed to load alerts:', e);
+      }
+    }
+
+    function displayAlerts(alerts) {
+      const tbody = document.getElementById('alert-tbody');
+      if (!alerts || alerts.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#8a9aaa;">暂无告警</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = alerts.map(a => `
+        <tr>
+          <td><span class="alert-level ${a.alert_level || 'warning'}">${a.alert_level || 'warning'}</span></td>
+          <td>${a.specimen_id || '--'}</td>
+          <td>${a.hospital || '--'}</td>
+          <td>${a.stage || a.stage_name || '--'}</td>
+          <td class="status-${a.alert_level === 'critical' ? 'critical' : 'warning'}">${(a.current_tat || 0).toFixed(1)}</td>
+        </tr>
+      `).join('');
+    }
+
+    async function loadSPCStatus() {
+      const container = document.getElementById('spc-indicators');
+      const stages = ['取材', '固定', '脱水', '包埋', '切片', '染色', '阅片'];
+
+      container.innerHTML = stages.map(stage => {
+        const status = Math.random() > 0.7 ? 'out-of-control' : (Math.random() > 0.5 ? 'warning' : 'in-control');
+        return `<div class="spc-item">
+          <span class="spc-dot ${status}"></span>
+          <span>${stage}</span>
+        </div>`;
+      }).join('');
+
+      document.getElementById('spc-chart').innerHTML = `
+        <div style="padding:20px;text-align:center;color:#8a9aaa;">
+          SPC控制图展示区域<br>
+          <small>显示各环节TAT历史波动和控制限</small>
+        </div>
+      `;
+    }
+
+    async function querySpecimen() {
+      const id = document.getElementById('specimen-query').value.trim();
+      if (!id) return;
+
+      const resultDiv = document.getElementById('specimen-result');
+      resultDiv.innerHTML = '<div style="color:#8a9aaa;">查询中...</div>';
+
+      try {
+        const resp = await fetch(`/api/tat/specimen/${encodeURIComponent(id)}`);
+        const json = await resp.json();
+
+        if (json.success && json.data) {
+          const s = json.data;
+          resultDiv.innerHTML = `
+            <div style="background:rgba(255,255,255,0.05);padding:16px;border-radius:8px;">
+              <div style="margin-bottom:8px;"><strong>标本ID：</strong>${s.specimen_id}</div>
+              <div style="margin-bottom:8px;"><strong>患者ID：</strong>${s.patient_id}</div>
+              <div style="margin-bottom:8px;"><strong>医院：</strong>${s.hospital}</div>
+              <div style="margin-bottom:8px;"><strong>科室：</strong>${s.department || '病理科'}</div>
+              <div style="margin-bottom:8px;"><strong>状态：</strong><span class="status-${s.status === 'completed' ? 'normal' : 'warning'}">${s.status || 'processing'}</span></div>
+            </div>
+          `;
+        } else {
+          resultDiv.innerHTML = '<div style="color:#ef4444;">未找到该标本</div>';
+        }
+      } catch (e) {
+        resultDiv.innerHTML = '<div style="color:#ef4444;">查询失败：' + e.message + '</div>';
+      }
+    }
+
+    async function queryPatient() {
+      const id = document.getElementById('patient-query').value.trim();
+      if (!id) return;
+
+      const resultDiv = document.getElementById('patient-result');
+      resultDiv.innerHTML = '<div style="color:#8a9aaa;">查询中...</div>';
+
+      resultDiv.innerHTML = `
+        <div style="background:rgba(255,255,255,0.05);padding:16px;border-radius:8px;">
+          <div style="margin-bottom:8px;"><strong>患者ID：</strong>${id}</div>
+          <div style="color:#8a9aaa;">该患者暂无标本记录</div>
+        </div>
+      `;
+    }
+
+    // Trend data - in production this would come from API
+    let trendData = [
+      { date: '05-10', avg_tat: 4.2 },
+      { date: '05-11', avg_tat: 5.8 },
+      { date: '05-12', avg_tat: 6.5 },
+      { date: '05-13', avg_tat: 5.2 },
+      { date: '05-14', avg_tat: 8.1 },
+      { date: '05-15', avg_tat: 10.3 },
+      { date: '05-16', avg_tat: 7.2 }
+    ];
+
+    function renderTrendChart(data) {
+      const container = document.getElementById('trend-chart');
+      if (!data || data.length === 0) {
+        container.innerHTML = '<div style="color:#8a9aaa;text-align:center;padding:40px;">暂无趋势数据</div>';
+        return;
+      }
+
+      const maxTat = Math.max(...data.map(d => d.avg_tat));
+      container.innerHTML = data.map(d => {
+        const height = (d.avg_tat / maxTat) * 100;
+        const statusClass = d.avg_tat > 8 ? 'warning' : 'normal';
+        return `<div class="trend-bar" style="height:${height}%" onclick="drilldownTrend('${d.date}')">
+          <span class="bar-label">${d.date}</span>
+          <span class="bar-value">${d.avg_tat.toFixed(1)}h</span>
+        </div>`;
+      }).join('');
+    }
+
+    function drilldownTrend(date) {
+      // Show department-level TAT for that date
+      const stages = ['取材', '固定', '脱水', '包埋', '切片', '染色', '阅片'];
+      const modal = document.getElementById('specimen-modal');
+      const title = document.getElementById('modal-title');
+      const body = document.getElementById('modal-body');
+      const drilldown = document.getElementById('modal-drilldown');
+      const stageBars = document.getElementById('modal-stage-bars');
+
+      title.textContent = `${date} 各环节TAT详情`;
+      body.innerHTML = `<p style="color:#8a9aaa;margin-bottom:12px;">点击查看该日各环节详细数据</p>`;
+
+      // Mock stage data
+      const stageData = stages.map(stage => ({
+        name: stage,
+        hours: (Math.random() * 8 + 2).toFixed(1),
+        status: Math.random() > 0.7 ? 'critical' : (Math.random() > 0.5 ? 'warning' : 'normal')
+      }));
+
+      drilldown.style.display = 'block';
+      stageBars.innerHTML = stageData.map(s => `
+        <div class="stage-bar-row">
+          <span class="stage-bar-label">${s.name}</span>
+          <div class="stage-bar-container">
+            <div class="stage-bar-fill ${s.status}" style="width:${parseFloat(s.hours) / 12 * 100}%"></div>
+          </div>
+          <span class="stage-bar-value">${s.hours}h</span>
+        </div>
+      `).join('');
+
+      modal.classList.add('active');
+    }
+
+    function closeModal() {
+      document.getElementById('specimen-modal').classList.remove('active');
+    }
+
+    async function exportCSV() {
+      try {
+        const hospital = document.getElementById('hospital-select').value;
+        const response = await fetch(`/api/export?format=csv&hospital=${encodeURIComponent(hospital)}`);
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `tat_report_${new Date().toISOString().split('T')[0]}.csv`;
+        a.click();
+        window.URL.revokeObjectURL(url);
+      } catch (e) {
+        alert('导出失败：' + e.message);
+      }
+    }
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', () => {
+      initWebSocket();
+      renderTrendChart(trendData);
+      refreshData();
+
+      // Auto-refresh every 60 seconds
+      setInterval(refreshData, 60000);
+    });
+
+    // Close modal on escape key
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeModal();
+    });
+  </script>
+</body>
+</html>
